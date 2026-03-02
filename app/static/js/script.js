@@ -1,3 +1,7 @@
+/**
+ * GitHub Activity Dashboard Logic
+ * Handles real-time polling from the Flask API and renders the latest 10 actions.
+ */
 async function fetchActions() {
     try {
         const response = await fetch('/webhook/api/actions');

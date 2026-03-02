@@ -1,3 +1,7 @@
+"""
+Webhook Receiver Blueprint
+Handles incoming GitHub webhook events and serves as the API backend for the dashboard.
+"""
 from flask import Blueprint, request, jsonify, render_template
 from app.extensions import mongo
 from datetime import datetime
@@ -7,6 +11,10 @@ webhook = Blueprint('Webhook', __name__)
 
 @webhook.route('/webhook/receiver', methods=["POST"])
 def receiver():
+    """
+    Endpoint to receive GitHub Webhook events.
+    Supports: PUSH, PULL_REQUEST (opened, reopened, synchronize), and MERGE.
+    """
     if request.headers.get('Content-Type') != 'application/json':
         return jsonify({"error": "Unsupported Media Type"}), 415
 
@@ -30,6 +38,8 @@ def receiver():
         "timestamp": f"{day_with_suffix} {now.strftime('%B %Y - %I:%M %p UTC')}"
     }
 
+    # ----- Event Processing Logic -----
+
     if event_type == 'push':
         data["request_id"] = payload.get('after')
         data["author"] = payload.get('sender', {}).get('login')
@@ -47,6 +57,7 @@ def receiver():
         data["to_branch"] = pr.get('base', {}).get('ref')
         
         if action == 'closed' and pr.get('merged') == True:
+            # SPECIAL: Brownie Points - Detecting a Merge action specifically
             data["action"] = "MERGE"
         elif action == 'opened' or action == 'reopened' or action == 'synchronize':
             data["action"] = "PULL_REQUEST"
