@@ -16,18 +16,23 @@ def receiver():
     if not event_type:
         return jsonify({"error": "Missing X-GitHub-Event header"}), 400
 
+    def get_ordinal(n):
+        return str(n) + ("th" if 11 <= n % 100 <= 13 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th"))
+
+    now = datetime.now(pytz.utc)
+    day_with_suffix = get_ordinal(now.day)
     data = {
         "request_id": None,
         "author": None,
         "action": None,
         "from_branch": None,
         "to_branch": None,
-        "timestamp": datetime.now(pytz.utc).strftime('%d %B %Y - %I:%M %p UTC')
+        "timestamp": f"{day_with_suffix} {now.strftime('%B %Y - %I:%M %p UTC')}"
     }
 
     if event_type == 'push':
         data["request_id"] = payload.get('after')
-        data["author"] = payload.get('pusher', {}).get('name')
+        data["author"] = payload.get('sender', {}).get('login')
         data["action"] = "PUSH"
         data["to_branch"] = payload.get('ref', '').split('/')[-1]
         # PUSH doesn't have a from_branch in this context
